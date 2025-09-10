@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="x5-page-mode" content="app">
+  <meta name="x5-orientation" content="portrait">
+  <title>信封开启动画</title>
+  <style>
+    :root{
+      --env-bg: #f6f7fb;
+      --paper: #ffffff;
+      --envelope: #f3e7d9;
+      --envelope-shadow: #e6d8c7;
+      --accent: #e85d75;
+      --text: #333;
+      --radius: 14px;
+      --w: min(92vw, 520px);
+      --h: calc(var(--w) * 0.62);
+      --duration: 900ms;
+      --timing: cubic-bezier(.22,.8,.24,1);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+    html,body{
+      height:100%;
+      background: var(--env-bg);
+      margin:0;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",Roboto,Arial;
+    }
+    .wrap{
+      min-height:100%;
+      display:grid;
+      place-items:center;
+      padding: 28px 14px 42px;
+    }
+    .card{
+      width: var(--w);
+      height: var(--h);
+      position:relative;
+      perspective: 1600px;
+      filter: drop-shadow(0 24px 28px rgba(0,0,0,.06));
+      -webkit-transform: translateZ(0);
+      cursor: pointer;
+    }
+    .envelope{
+      width:100%; height:100%;
+      position:relative;
+      border-radius: var(--radius);
+      background: var(--envelope);
+      overflow:hidden;
+      box-shadow:
+        inset 0 -10px 0 0 var(--envelope-shadow),
+        0 1px 0 rgba(0,0,0,.04);
+    }
+    .envelope::after{
+      content:"";
+      position:absolute; inset:0;
+      background: linear-gradient(135deg, transparent 50%, var(--envelope-shadow) 50.1%) left bottom / 50% 50% no-repeat,
+                  linear-gradient(225deg, transparent 50%, var(--envelope-shadow) 50.1%) right bottom / 50% 50% no-repeat,
+                  linear-gradient(0deg, var(--envelope) 0 100%);
+      z-index:1;
+    }
+    .flap{
+      position:absolute;
+      inset:0 0 auto 0;
+      height:55%;
+      -webkit-transform-origin: top center;
+              transform-origin: top center;
+      background:
+        linear-gradient(225deg, transparent 50%, var(--envelope) 50.1%) 100% 100%/50% 100% no-repeat,
+        linear-gradient(135deg, transparent 50%, var(--envelope) 50.1%) 0 100%/50% 100% no-repeat;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      z-index:3;
+      -webkit-backface-visibility: hidden;
+              backface-visibility: hidden;
+      border-top-left-radius: var(--radius);
+      border-top-right-radius: var(--radius);
+      box-shadow: 0 1px 0 rgba(0,0,0,.04);
+    }
+    .seal{
+      position:absolute;
+      left:50%; top:48%;
+      width:28px; height:28px;
+      -webkit-transform: translate(-50%,-50%);
+              transform: translate(-50%,-50%);
+      z-index:4;
+      pointer-events:none;
+    }
+    .heart{ position:absolute; inset:0; }
+    .heart::before, .heart::after{
+      content:"";
+      position:absolute;
+      width:14px; height:22px;
+      background: var(--accent);
+      border-radius:14px 14px 0 0;
+      top:4px;
+      left:calc(50% - 14px);
+      -webkit-transform-origin: bottom right;
+              transform-origin: bottom right;
+    }
+    .heart::after{
+      left:50%;
+      -webkit-transform-origin: bottom left;
+              transform-origin: bottom left;
+    }
+    .heart::before{ -webkit-transform: rotate(-45deg); transform: rotate(-45deg); }
+    .heart::after{ -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+    .letter{
+      --pad: clamp(16px, 4vw, 26px);
+      position:absolute;
+      left:6%; right:6%;
+      top:18%;
+      height: 68%;
+      background: var(--paper);
+      border-radius: 10px;
+      z-index:2;
+      padding: var(--pad);
+      display:flex; flex-direction:column; gap:10px;
+      box-shadow: 0 12px 26px rgba(0,0,0,.08);
+      -webkit-transform: translateY(20%);
+              transform: translateY(20%);
+      opacity: 0;
+      -webkit-user-select: none; user-select: none;
+    }
+    .letter h3{ margin:0 0 4px; font-size: clamp(18px, 3.8vw, 22px); }
+    .letter p{ margin:0; line-height:1.65; font-size: clamp(14px, 3.2vw, 16px); color:#444; }
+    .card[data-open="true"] .flap{
+      -webkit-animation: flapOpen var(--duration) var(--timing) forwards;
+              animation: flapOpen var(--duration) var(--timing) forwards;
+    }
+    .card[data-open="true"] .letter{
+      -webkit-animation: letterRise calc(var(--duration) + 200ms) var(--timing) forwards;
+              animation: letterRise calc(var(--duration) + 200ms) var(--timing) forwards;
+      -webkit-animation-delay: 80ms; animation-delay: 80ms;
+    }
+    .card[data-open="false"] .flap{
+      -webkit-animation: flapClose var(--duration) var(--timing) forwards;
+              animation: flapClose var(--duration) var(--timing) forwards;
+    }
+    .card[data-open="false"] .letter{
+      -webkit-animation: letterDown calc(var(--duration) - 100ms) var(--timing) forwards;
+              animation: letterDown calc(var(--duration) - 100ms) var(--timing) forwards;
+    }
+    .card:not([data-open]) .flap{ -webkit-transform: rotateX(0deg); transform: rotateX(0deg); }
+    .card:not([data-open]) .letter{ -webkit-transform: translateY(20%); transform: translateY(20%); opacity:0; }
+    @-webkit-keyframes flapOpen {
+      0%   { -webkit-transform: rotateX(0deg); transform: rotateX(0deg); }
+      55%  { -webkit-transform: rotateX(-170deg); transform: rotateX(-170deg); }
+      100% { -webkit-transform: rotateX(-180deg); transform: rotateX(-180deg); }
+    }
+    @keyframes flapOpen {
+      0%   { -webkit-transform: rotateX(0deg); transform: rotateX(0deg); }
+      55%  { -webkit-transform: rotateX(-170deg); transform: rotateX(-170deg); }
+      100% { -webkit-transform: rotateX(-180deg); transform: rotateX(-180deg); }
+    }
+    @-webkit-keyframes flapClose {
+      0%   { -webkit-transform: rotateX(-180deg); transform: rotateX(-180deg); }
+      100% { -webkit-transform: rotateX(0deg); transform: rotateX(0deg); }
+    }
+    @keyframes flapClose {
+      0%   { -webkit-transform: rotateX(-180deg); transform: rotateX(-180deg); }
+      100% { -webkit-transform: rotateX(0deg); transform: rotateX(0deg); }
+    }
+    @-webkit-keyframes letterRise {
+      0%   { -webkit-transform: translateY(20%); transform: translateY(20%); opacity: 0; }
+      40%  { opacity: 1; }
+      100% { -webkit-transform: translateY(-18%); transform: translateY(-18%); opacity: 1; }
+    }
+    @keyframes letterRise {
+      0%   { -webkit-transform: translateY(20%); transform: translateY(20%); opacity: 0; }
+      40%  { opacity: 1; }
+      100% { -webkit-transform: translateY(-18%); transform: translateY(-18%); opacity: 1; }
+    }
+    @-webkit-keyframes letterDown {
+      0%   { -webkit-transform: translateY(-18%); transform: translateY(-18%); opacity: 1; }
+      100% { -webkit-transform: translateY(20%); transform: translateY(20%); opacity: 0; }
+    }
+    @keyframes letterDown {
+      0%   { -webkit-transform: translateY(-18%); transform: translateY(-18%); opacity: 1; }
+      100% { -webkit-transform: translateY(20%); transform: translateY(20%); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce){
+      .flap, .letter{ -webkit-animation: none !important; animation: none !important; transition: none !important; }
+      .card[data-open="true"] .flap{ -webkit-transform: rotateX(-180deg); transform: rotateX(-180deg); }
+      .card[data-open="true"] .letter{ -webkit-transform: translateY(-18%); transform: translateY(-18%); opacity:1; }
+      .card[data-open="false"] .flap{ -webkit-transform: rotateX(0deg); transform: rotateX(0deg); }
+      .card[data-open="false"] .letter{ -webkit-transform: translateY(20%); transform: translateY(20%); opacity:0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section aria-label="信封开启动画">
+      <div class="card" id="card" title="点一下打开，再点合上">
+        <div class="envelope" aria-hidden="true"></div>
+        <div class="flap" aria-hidden="true"></div>
+        <div class="seal" aria-hidden="true">
+          <span class="heart" aria-hidden="true"></span>
+        </div>
+
+        <article class="letter" role="document" aria-label="信件内容">
+          <h3>To 程老师：</h3>
+          <p>教师节快乐～虽然每天都不容易，但你一直努力坚持的样子真的很闪光。未来一定会开花结果；我会一直当你的树洞。</p>
+          <p>所以呀，今天也要开心一点点 ✨</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function(){
+      var card = document.getElementById('card');
+      card.addEventListener('click', function(e){
+        var a = e.target.closest ? e.target.closest('a') : null;
+        if (a) return;
+        var isOpen = card.getAttribute('data-open') === 'true';
+        card.setAttribute('data-open', String(!isOpen));
+      });
+    })();
+  </script>
+</body>
+</html>
